@@ -180,11 +180,11 @@ public partial class ChildSessionWindowViewModel : ObservableObject
         _childSessionService.SmallWindowPosition = value;
     }
 
-    public async Task LogoffAndHideAsync()
+    public async Task<bool> LogoffAndHideAsync()
     {
         if (IsSessionClosing)
         {
-            return;
+            return false;
         }
 
         IsSessionClosing = true;
@@ -195,10 +195,12 @@ public partial class ChildSessionWindowViewModel : ObservableObject
             // 先让“正在关闭”状态完成渲染，再执行可能耗时的注销操作。
             await Dispatcher.Yield(DispatcherPriority.Render);
             await _childSessionService.LogoffAndHideAsync();
+            return true;
         }
         catch (Exception exception)
         {
             ShowError(exception);
+            return false;
         }
         finally
         {

@@ -51,12 +51,16 @@ public partial class ChildSessionWindow : FluentWindow
 
         if (!_viewModel.HasChildSession)
         {
+            // 没有分身会话，直接退出程序。否则主窗口只是被隐藏，
+            // ShutdownMode=OnMainWindowClose 永远不会触发，进程会一直驻留后台。
             Hide();
+            AllowClose = true;
+            Close();
             return;
         }
 
         var result = ThemedMessageBox.Show(
-            "关闭会断开 RDP 并注销桌面分身，其中所有正在运行的软件都会被关闭，未保存的数据会丢失。是否继续？",
+            "关闭会注销桌面分身并退出程序，其中所有正在运行的软件都会被关闭，未保存的数据会丢失。\n\n选择「是」注销并退出；选择「否」仅隐藏窗口（RDP 连接保持不变，可从任务栏/重新运行恢复）。",
             "关闭 桌面分身",
             MessageBoxButton.YesNo,
             ThemedMessageBox.MessageBoxIcon.Warning,
@@ -64,11 +68,18 @@ public partial class ChildSessionWindow : FluentWindow
             this);
         if (result != MessageBoxResult.Yes)
         {
+            Hide();
             return;
         }
 
         _closeRequestInProgress = true;
-        _ = LogoffAndHideAsync();
+
+        // 先隐藏再关闭：连接中的 RDP ActiveX（AxHost/mstscax）销毁会同步阻塞 UI 线程，
+        // 提前 Hide() 让窗口立即消失，控件销毁在无可见界面的情况下完成。
+        // App.OnExit -> ChildSessionService.Dispose 以 wait:false 发起会话注销（系统后台完成）。
+        Hide();
+        AllowClose = true;
+        Close();
     }
 
     protected override void OnClosed(EventArgs e)
@@ -76,17 +87,5 @@ public partial class ChildSessionWindow : FluentWindow
         RdpFormsHost.Child = null;
         RdpHost.Dispose();
         base.OnClosed(e);
-    }
-
-    private async Task LogoffAndHideAsync()
-    {
-        try
-        {
-            await _viewModel.LogoffAndHideAsync();
-        }
-        finally
-        {
-            _closeRequestInProgress = false;
-        }
     }
 }
