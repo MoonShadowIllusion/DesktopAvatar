@@ -7,12 +7,14 @@
                  Title="关于"
                  Width="400"
                  Height="400"
-                 Background="#202020"
+                 Background="{DynamicResource ApplicationBackgroundBrush}"
                  ExtendsContentIntoTitleBar="True"
                  FontFamily="{DynamicResource TextThemeFontFamily}"
                  WindowBackdropType="Auto"
                  WindowStartupLocation="CenterOwner"
-                 mc:Ignorable="d">
+                 mc:Ignorable="d"
+                 ui:Design.Background="{DynamicResource ApplicationBackgroundBrush}"
+                 ui:Design.Foreground="{DynamicResource TextFillColorPrimaryBrush}">
     <Grid>
         <ui:Grid Margin="0,48,0,0" RowDefinitions="Auto,*,Auto">
             <ui:TextBlock Grid.Row="0" Margin="16,0,16,0" FontSize="16" FontWeight="Bold" Text="BetterGI 桌面分身" />
@@ -52,11 +54,11 @@
                     <Run Name="Line3" />
                     <LineBreak />
                 </ui:TextBlock>
-                <ui:TextBlock Margin="0,8,0,0" TextWrapping="Wrap" Foreground="#A0A0A0">
+                <ui:TextBlock Margin="0,8,0,0" TextWrapping="Wrap" Opacity="0.75">
                     <Run Text="本软件的桌面分身功能分离自 BetterGI（更好的原神）项目，感谢原作者及社区贡献者。" />
                 </ui:TextBlock>
-                <ui:TextBlock x:Name="BaseInfoTextBlock" Margin="0,4,0,0" TextWrapping="Wrap" Foreground="#A0A0A0" />
-                <ui:TextBlock x:Name="BuildTimeTextBlock" Margin="0,4,0,0" TextWrapping="Wrap" Foreground="#A0A0A0" />
+                <ui:TextBlock x:Name="BaseInfoTextBlock" Margin="0,4,0,0" TextWrapping="Wrap" Opacity="0.75" />
+                <ui:TextBlock x:Name="BuildTimeTextBlock" Margin="0,4,0,0" TextWrapping="Wrap" Opacity="0.75" />
             </ui:TextBlock>
             <ui:Button Grid.Row="2" Margin="16" HorizontalAlignment="Right" Width="80" Content="关闭"
                        Click="CloseButton_Click" />

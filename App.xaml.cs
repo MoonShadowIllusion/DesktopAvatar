@@ -1,6 +1,7 @@
 using System;
 using System.IO;
 using System.Windows;
+using DesktopAvatar.Helpers.Ui;
 using DesktopAvatar.Service;
 using DesktopAvatar.Service.ChildSession;
 using DesktopAvatar.Service.Interface;
@@ -57,6 +58,9 @@ public partial class App : Application
         var window = _serviceProvider.GetRequiredService<ChildSessionWindow>();
         MainWindow = window;
         window.Show();
+
+        // 深浅色跟随系统，并在运行中系统主题变化时自动更新
+        WindowHelper.FollowSystemTheme(window);
     }
 
     protected override void OnExit(ExitEventArgs e)

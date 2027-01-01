@@ -1,43 +1,27 @@
 using System.Windows;
 using Wpf.Ui.Appearance;
+using Wpf.Ui.Controls;
 
 namespace DesktopAvatar.Helpers.Ui;
 
 public static class WindowHelper
 {
     /// <summary>
-    /// 是否正在应用系统主题。
-    ///
-    /// <see cref="ApplicationThemeManager.ApplySystemTheme"/> 每次调用都会触发
-    /// <see cref="ApplicationThemeManager.Changed"/>，主题没有变化时也一样。
-    /// 诊断面板在 Changed 里重新应用主题，如果没有这个闸门，就会一路递归下去
-    /// 直到栈溢出（进程以 0xc00000fd 直接退出）。
+    /// 让程序的深浅色跟随系统：先按当前系统主题应用一次，再监听之后的主题变化。
+    /// 只需要在主窗口显示后调用一次——主题是应用级的，其他窗口用动态资源会自动更新；
+    /// <see cref="SystemThemeWatcher"/> 需要窗口句柄，所以必须在窗口显示之后调用。
     /// </summary>
-    private static bool _applyingSystemTheme;
-
-    /// <summary>
-    /// 尝试为窗口应用系统主题背景。FluentWindow 通过 XAML 中的 WindowBackdropType
-    /// 附加属性自行处理背景材质，这里只负责同步应用主题，失败不影响功能。
-    /// </summary>
-    public static void TryApplySystemBackdrop(Window window)
+    /// <param name="window">接收系统主题变化消息的窗口</param>
+    public static void FollowSystemTheme(Window window)
     {
-        if (_applyingSystemTheme)
-        {
-            return;
-        }
-
         try
         {
-            _applyingSystemTheme = true;
             ApplicationThemeManager.ApplySystemTheme();
+            SystemThemeWatcher.Watch(window, WindowBackdropType.Auto, updateAccents: true);
         }
         catch
         {
-            // 主题应用失败时使用默认主题，不阻塞窗口初始化。
-        }
-        finally
-        {
-            _applyingSystemTheme = false;
+            // 主题跟随失败时使用 App.xaml 中的默认主题，不影响功能。
         }
     }
 }

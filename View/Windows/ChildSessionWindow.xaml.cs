@@ -27,12 +27,6 @@ public partial class ChildSessionWindow : FluentWindow
         RdpFormsHost.Child = RdpHost;
     }
 
-    protected override void OnSourceInitialized(EventArgs e)
-    {
-        base.OnSourceInitialized(e);
-        WindowHelper.TryApplySystemBackdrop(this);
-    }
-
     protected override void OnClosing(CancelEventArgs e)
     {
         if (AllowClose || Dispatcher.HasShutdownStarted)

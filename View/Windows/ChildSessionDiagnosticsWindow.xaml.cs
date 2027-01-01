@@ -1,8 +1,5 @@
 using System.Windows;
-using System.Windows.Media;
-using DesktopAvatar.Helpers.Ui;
 using DesktopAvatar.ViewModel.Windows;
-using Wpf.Ui.Appearance;
 
 namespace DesktopAvatar.View.Windows;
 
@@ -12,6 +9,7 @@ namespace DesktopAvatar.View.Windows;
 /// 入口有两个：控制中心 → 更多 → 诊断与修复…，以及启动失败后的诊断按钮。
 /// 仅在用户主动打开面板后进行环境检查。
 /// 检查与修复都在服务层完成，这里只负责显示。
+/// 深浅色由主窗口统一跟随系统（WindowHelper.FollowSystemTheme），本窗口通过动态资源自动更新。
 /// </summary>
 public partial class ChildSessionDiagnosticsWindow
 {
@@ -23,36 +21,6 @@ public partial class ChildSessionDiagnosticsWindow
     {
         InitializeComponent();
         DataContext = viewModel;
-
-        SourceInitialized += (_, _) => WindowHelper.TryApplySystemBackdrop(this);
-
-        // 面板可以一直开着（用户去改设置、切主题），所以主题一变就重新应用一次，关窗时取消订阅。
-        // WindowHelper.TryApplySystemBackdrop 会触发 ApplicationThemeManager.Changed，
-        // 其中的重入保护保证不会反复回调到这里。
-        ApplicationThemeManager.Changed += OnApplicationThemeChanged;
-        Closed += OnClosed;
-    }
-
-    private void OnClosed(object? sender, System.EventArgs e)
-    {
-        ApplicationThemeManager.Changed -= OnApplicationThemeChanged;
-        Closed -= OnClosed;
-    }
-
-    /// <summary>
-    /// 主题变了：重新套一遍背景与背景材质，否则浅色主题下会是深底深字。
-    /// </summary>
-    private void OnApplicationThemeChanged(
-        ApplicationTheme currentApplicationTheme,
-        Color systemAccent)
-    {
-        if (!Dispatcher.CheckAccess())
-        {
-            Dispatcher.Invoke(() => WindowHelper.TryApplySystemBackdrop(this));
-            return;
-        }
-
-        WindowHelper.TryApplySystemBackdrop(this);
     }
 
     /// <summary>

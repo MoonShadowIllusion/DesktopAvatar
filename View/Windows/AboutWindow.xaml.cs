@@ -5,7 +5,6 @@ using System.Reflection;
 using System.Windows;
 using System.Windows.Input;
 using System.Windows.Navigation;
-using DesktopAvatar.Helpers.Ui;
 
 namespace DesktopAvatar.View.Windows;
 
@@ -17,7 +16,6 @@ public partial class AboutWindow
     public AboutWindow()
     {
         InitializeComponent();
-        SourceInitialized += (s, e) => WindowHelper.TryApplySystemBackdrop(this);
 
         Line1.Text = "备案信息";
         Line2.Text = "软著编号：软登字15156950号";
