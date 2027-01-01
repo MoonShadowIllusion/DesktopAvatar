@@ -26,9 +26,9 @@ public partial class ChildSessionDiagnosticsWindow
 
         SourceInitialized += (_, _) => WindowHelper.TryApplySystemBackdrop(this);
 
-        // TryApplySystemBackdrop 会按「当时」的主题把 XAML 里的 DynamicResource 换成固定画刷，
-        // 之后 Background 就不再跟着主题走了。面板可以一直开着（用户去改设置、切主题），
-        // 所以主题一变就按新主题再刷一次，关窗时取消订阅。
+        // 面板可以一直开着（用户去改设置、切主题），所以主题一变就重新应用一次，关窗时取消订阅。
+        // WindowHelper.TryApplySystemBackdrop 会触发 ApplicationThemeManager.Changed，
+        // 其中的重入保护保证不会反复回调到这里。
         ApplicationThemeManager.Changed += OnApplicationThemeChanged;
         Closed += OnClosed;
     }
