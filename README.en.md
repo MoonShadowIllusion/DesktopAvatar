@@ -4,7 +4,7 @@ English | [简体中文](README.md)
 
 **DesktopAvatar** is a standalone Windows tool that creates an **isolated second desktop session** on your PC and lets you view and control it live in a window on your current desktop.
 
-This project extracts the "desktop avatar" (child session) feature from the open-source project [BetterGI](https://github.com/babalae/better-genshin-impact) and packages it as a standalone app, based on BetterGI `0.67.2-alpha.3` (commit `d0ee7c11`).
+This project extracts the "desktop avatar" (child session) feature from the open-source project [BetterGI](https://github.com/babalae/better-genshin-impact) and packages it as a standalone app, based on BetterGI `0.69.0` (commit `f2a2c472`).
 
 > [!NOTE]
 > This app does not depend on, nor include, any of BetterGI's game automation features. It keeps only the standalone desktop-avatar capability, which is useful for any scenario: a second workspace, presentations, isolated testing environments, etc.
@@ -19,6 +19,7 @@ This project extracts the "desktop avatar" (child session) feature from the open
 - **Always-on-top** window
 - **Shortcut control** — optionally send system key combinations (Alt+Tab, Win key, etc.) to the avatar desktop; supports sending Win+D (show desktop) and Win+Tab (task view)
 - **Launch programs as administrator** — start any program inside the avatar session, optionally with elevation
+- **Saved login password** — on PCs that ask for a Windows password on every connection (e.g. PIN sign-in), save it once to Windows Credential Manager and sign in automatically afterwards
 - **Diagnostics & repair** — one-click check and repair of system settings that affect avatar startup (Remote Desktop service, leftover RDP patches, etc.)
 
 ## Requirements

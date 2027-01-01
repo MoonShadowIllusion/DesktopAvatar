@@ -14,8 +14,8 @@
 		<ApplicationManifest>app.manifest</ApplicationManifest>
 		<ApplicationIcon>Resources\Images\logo.ico</ApplicationIcon>
 		<!-- 所分离自的原项目 BetterGI 信息，在「关于」窗口展示 -->
-		<DesktopAvatarBaseVersion>0.67.2-alpha.3</DesktopAvatarBaseVersion>
-		<DesktopAvatarBaseCommit>d0ee7c11</DesktopAvatarBaseCommit>
+		<DesktopAvatarBaseVersion>0.69.0</DesktopAvatarBaseVersion>
+		<DesktopAvatarBaseCommit>f2a2c472</DesktopAvatarBaseCommit>
 	</PropertyGroup>
 
 	<PropertyGroup>

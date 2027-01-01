@@ -14,6 +14,8 @@ using CommunityToolkit.Mvvm.ComponentModel;
 using CommunityToolkit.Mvvm.Input;
 using Microsoft.Win32;
 using Wpf.Ui.Controls;
+using MessageBoxButton = System.Windows.MessageBoxButton;
+using MessageBoxResult = System.Windows.MessageBoxResult;
 
 namespace DesktopAvatar.ViewModel.Windows;
 
@@ -25,6 +27,7 @@ public partial class ChildSessionWindowViewModel : ObservableObject
     private readonly ChildSessionService _childSessionService;
     private readonly DispatcherTimer _notificationTimer;
     private bool _startRequested;
+    private bool _passwordPromptNotified;
     private ChildSessionDiagnosticsWindow? _diagnosticsWindow;
     private AboutWindow? _aboutWindow;
 
@@ -110,6 +113,13 @@ public partial class ChildSessionWindowViewModel : ObservableObject
     [ObservableProperty]
     private InfoBarSeverity _notificationSeverity = InfoBarSeverity.Informational;
 
+    /// <summary>
+    /// 当前通知是否附带“诊断与修复”入口。只跟随单条通知，
+    /// 避免连接失败后其他无关通知（如静音、游戏鼠标切换）也显示诊断按钮。
+    /// </summary>
+    [ObservableProperty]
+    private bool _isNotificationDiagnosticsVisible;
+
     [ObservableProperty]
     [NotifyCanExecuteChangedFor(nameof(ToggleSendSystemShortcutsToRemoteCommand))]
     private bool _isSystemShortcutsReconnectPending;
@@ -117,6 +127,10 @@ public partial class ChildSessionWindowViewModel : ObservableObject
     [ObservableProperty]
     [NotifyCanExecuteChangedFor(nameof(ToggleAudioMutedCommand))]
     private bool _isAudioReconnectPending;
+
+    [ObservableProperty]
+    [NotifyCanExecuteChangedFor(nameof(ClearSavedCredentialCommand))]
+    private bool _hasSavedCredential;
 
     public bool IsDefaultResolutionSelected => true;
 
@@ -157,6 +171,7 @@ public partial class ChildSessionWindowViewModel : ObservableObject
         _smallWindowPosition = _childSessionService.SmallWindowPosition;
         _sendSystemShortcutsToRemote = _childSessionService.SendSystemShortcutsToRemote;
         _isAudioMuted = _childSessionService.AudioMuted;
+        _hasSavedCredential = _childSessionService.HasSavedCredential;
         _notificationTimer = new DispatcherTimer(DispatcherPriority.Background)
         {
             Interval = TimeSpan.FromSeconds(5)
@@ -180,7 +195,7 @@ public partial class ChildSessionWindowViewModel : ObservableObject
         _childSessionService.SmallWindowPosition = value;
     }
 
-    public async Task<bool> LogoffAndHideAsync()
+    public async Task<bool> LogoffAndHideAsync(bool hide = true, uint? expectedSessionId = null)
     {
         if (IsSessionClosing)
         {
@@ -194,7 +209,7 @@ public partial class ChildSessionWindowViewModel : ObservableObject
         {
             // 先让“正在关闭”状态完成渲染，再执行可能耗时的注销操作。
             await Dispatcher.Yield(DispatcherPriority.Render);
-            await _childSessionService.LogoffAndHideAsync();
+            await _childSessionService.LogoffAndHideAsync(expectedSessionId, hide);
             return true;
         }
         catch (Exception exception)
@@ -248,6 +263,34 @@ public partial class ChildSessionWindowViewModel : ObservableObject
     private void SwitchWindow()
     {
         Execute(_childSessionService.ShowChildSessionTaskView);
+    }
+
+    /// <summary>
+    /// 关闭桌面分身：确认后注销，其中的程序随之停止。本程序继续运行，可以再次启动。
+    /// </summary>
+    [RelayCommand]
+    private async Task CloseSessionAsync()
+    {
+        var expectedSessionId = _childSessionService.ChildSessionId;
+        if (expectedSessionId is null)
+        {
+            return;
+        }
+
+        var result = ThemedMessageBox.Show(
+            "其中运行的软件都会关闭，没有保存的数据会丢失。是否关闭桌面分身？",
+            "关闭桌面分身",
+            MessageBoxButton.YesNo,
+            ThemedMessageBox.MessageBoxIcon.Warning,
+            MessageBoxResult.No,
+            Application.Current.Windows.OfType<ChildSessionWindow>().FirstOrDefault());
+        if (result != MessageBoxResult.Yes)
+        {
+            return;
+        }
+
+        // 窗口即主程序：注销后保持显示，回到“启动并连接”的提示界面。
+        await LogoffAndHideAsync(hide: false, expectedSessionId: expectedSessionId);
     }
 
     [RelayCommand]
@@ -428,6 +471,54 @@ public partial class ChildSessionWindowViewModel : ObservableObject
         await ExecuteAsync(() => _childSessionService.LaunchExecutableAsync(executablePath));
     }
 
+    /// <summary>
+    /// 部分电脑（如使用 PIN 登录）每次连接桌面分身都要求输入密码，
+    /// 这里让用户输入一次，保存到 Windows 凭据管理器后自动登录。
+    /// </summary>
+    [RelayCommand]
+    private void SaveCredential()
+    {
+        try
+        {
+            var owner = Application.Current.Windows.OfType<ChildSessionWindow>().FirstOrDefault()
+                        ?? Application.Current.MainWindow;
+            if (!_childSessionService.PromptAndSaveCredential(owner))
+            {
+                return;
+            }
+
+            ShowNotification(
+                "登录密码已保存",
+                IsRdpConnected
+                    ? "下次连接桌面分身时将自动登录，无需再输入密码。"
+                    : "连接桌面分身时将自动登录，无需再输入密码。",
+                InfoBarSeverity.Success);
+        }
+        catch (Exception exception)
+        {
+            ShowError(exception);
+        }
+        finally
+        {
+            HasSavedCredential = _childSessionService.HasSavedCredential;
+            UpdateConnectionStatus();
+        }
+    }
+
+    [RelayCommand(CanExecute = nameof(HasSavedCredential))]
+    private void ClearSavedCredential()
+    {
+        if (Execute(_childSessionService.ClearSavedCredential))
+        {
+            ShowNotification(
+                "已清除登录密码",
+                "之后连接桌面分身将使用系统默认的登录方式。",
+                InfoBarSeverity.Informational);
+        }
+
+        HasSavedCredential = _childSessionService.HasSavedCredential;
+    }
+
     [RelayCommand]
     private void ToggleTopmost()
     {
@@ -576,7 +667,8 @@ public partial class ChildSessionWindowViewModel : ObservableObject
                     "RDP 连接失败",
                     e.Message,
                     InfoBarSeverity.Error,
-                    TimeSpan.FromSeconds(10));
+                    TimeSpan.FromSeconds(10),
+                    showDiagnostics: true);
 
                 // 失败原因往往在环境里（服务被禁用、被补丁接管等），
                 // 提供诊断按钮，让用户主动检查，无需自己翻日志。
@@ -623,12 +715,14 @@ public partial class ChildSessionWindowViewModel : ObservableObject
         string title,
         string message,
         InfoBarSeverity severity,
-        TimeSpan? duration = null)
+        TimeSpan? duration = null,
+        bool showDiagnostics = false)
     {
         _notificationTimer.Stop();
         NotificationTitle = title;
         NotificationMessage = message;
         NotificationSeverity = severity;
+        IsNotificationDiagnosticsVisible = showDiagnostics;
         IsNotificationOpen = true;
         _notificationTimer.Interval = duration ?? TimeSpan.FromSeconds(5);
         _notificationTimer.Start();
@@ -651,6 +745,7 @@ public partial class ChildSessionWindowViewModel : ObservableObject
         SendSystemShortcutsToRemote = _childSessionService.SendSystemShortcutsToRemote;
         IsWatchModeEnabled = _childSessionService.WatchModeEnabled;
         IsAudioMuted = _childSessionService.AudioMuted;
+        HasSavedCredential = _childSessionService.HasSavedCredential;
         IsRdpConnected = connectedState == 1;
         IsConnectionPromptVisible = IsSessionClosing || connectedState == 0 && !_startRequested;
 
@@ -667,6 +762,8 @@ public partial class ChildSessionWindowViewModel : ObservableObject
             OnPropertyChanged(nameof(HasChildSession));
             return;
         }
+
+        UpdatePasswordPromptNotification();
 
         if (IsRdpConnected)
         {
@@ -706,6 +803,31 @@ public partial class ChildSessionWindowViewModel : ObservableObject
             : $"桌面分身会话 {childSessionId.Value}";
         ConnectionStatusToolTip = _childSessionService.StatusText;
         OnPropertyChanged(nameof(HasChildSession));
+    }
+
+    /// <summary>
+    /// 连接后迟迟没有登录完成，说明停在输入密码的界面：提示可以保存登录密码，
+    /// 之后连接时会自动登录。每次连接只提示一次。
+    /// </summary>
+    private void UpdatePasswordPromptNotification()
+    {
+        if (!_childSessionService.IsWaitingForPassword)
+        {
+            _passwordPromptNotified = false;
+            return;
+        }
+
+        if (_passwordPromptNotified)
+        {
+            return;
+        }
+
+        _passwordPromptNotified = true;
+        ShowNotification(
+            "需要输入 Windows 密码",
+            "桌面分身停在输入密码的界面。可在「控制中心 → 更多 → 保存登录密码…」中保存密码，之后连接时会自动登录。",
+            InfoBarSeverity.Informational,
+            TimeSpan.FromSeconds(10));
     }
 
     private static void ShowError(Exception exception)

@@ -21,7 +21,9 @@
                  Topmost="{Binding IsTopmost, Mode=OneWay}"
                  WindowBackdropType="Auto"
                  WindowStartupLocation="CenterScreen"
-                 mc:Ignorable="d">
+                 mc:Ignorable="d"
+                 ui:Design.Background="{DynamicResource ApplicationBackgroundBrush}"
+                 ui:Design.Foreground="{DynamicResource TextFillColorPrimaryBrush}">
     <Grid x:Name="RootGrid"
           Background="Black">
         <Grid.RowDefinitions>
@@ -207,11 +209,22 @@
                                                  Command="{Binding LaunchExecutableCommand}"
                                                  Icon="{ui:SymbolIcon Shield24}" />
                                     <Separator />
+                                    <ui:MenuItem Header="保存登录密码…"
+                                                 Command="{Binding SaveCredentialCommand}"
+                                                 Icon="{ui:SymbolIcon Key24}"
+                                                 ToolTip="每次连接桌面分身都要求输入密码时使用。输入一次后保存到 Windows 凭据管理器，之后自动登录。" />
+                                    <ui:MenuItem Header="清除已保存的登录密码"
+                                                 Command="{Binding ClearSavedCredentialCommand}"
+                                                 Icon="{ui:SymbolIcon Delete24}" />
+                                    <Separator />
                                     <ui:MenuItem Header="诊断与修复…"
                                                  Command="{Binding OpenDiagnosticsCommand}"
                                                  Icon="{ui:SymbolIcon Stethoscope24}"
                                                  ToolTip="检查并修复影响桌面分身启动的系统设置（远程桌面服务、RDP 补丁残留等）" />
                                 </ui:MenuItem>
+                                <Separator />
+                                <ui:MenuItem Header="关闭桌面分身"
+                                             Command="{Binding CloseSessionCommand, Mode=OneWay}" />
                             </ContextMenu>
                         </ui:DropDownButton.Flyout>
                     </ui:DropDownButton>
@@ -294,7 +307,7 @@
                                    HorizontalAlignment="Left"
                                    Command="{Binding OpenDiagnosticsCommand}"
                                    Content="诊断与修复…"
-                                   Visibility="{Binding IsDiagnosticsSuggested, Converter={StaticResource BooleanToVisibilityConverter}}" />
+                                   Visibility="{Binding IsNotificationDiagnosticsVisible, Mode=OneWay, Converter={StaticResource BooleanToVisibilityConverter}}" />
                     </StackPanel>
                 </Border>
             </Grid>
