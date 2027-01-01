@@ -132,7 +132,17 @@ public partial class ChildSessionWindowViewModel : ObservableObject
     [NotifyCanExecuteChangedFor(nameof(ClearSavedCredentialCommand))]
     private bool _hasSavedCredential;
 
-    public bool IsDefaultResolutionSelected => true;
+    /// <summary>
+    /// 当前选中的桌面分辨率，格式为“宽x高”，用于菜单勾选。
+    /// </summary>
+    public string ResolutionKey =>
+        $"{_childSessionService.DesktopWidth}x{_childSessionService.DesktopHeight}";
+
+    /// <summary>
+    /// 当前桌面分辨率的宽高比，用于窗口保持宽高比与小窗缩放。
+    /// </summary>
+    public double AspectRatio =>
+        (double)_childSessionService.DesktopWidth / _childSessionService.DesktopHeight;
 
     public string TopmostButtonToolTip => IsTopmost ? "取消置顶" : "置顶";
 
@@ -144,7 +154,7 @@ public partial class ChildSessionWindowViewModel : ObservableObject
 
     public string WindowSizeModeMenuToolTip => IsSmallWindowMode
         ? "将桌面分身窗口还原至默认大小"
-        : "将桌面分身窗口缩放至宽 750，并按 16:9 比例同步缩小高度";
+        : "将桌面分身窗口缩放至小窗宽度，并按当前分辨率的比例同步缩小高度";
 
     public string WatchModeMenuHeader => IsWatchModeEnabled ? "控制模式" : "观看模式";
 
@@ -182,6 +192,7 @@ public partial class ChildSessionWindowViewModel : ObservableObject
         _childSessionService.SystemShortcutsReconnectCompleted +=
             OnSystemShortcutsReconnectCompleted;
         _childSessionService.AudioReconnectCompleted += OnAudioReconnectCompleted;
+        _childSessionService.ResolutionReconnectCompleted += OnResolutionReconnectCompleted;
         UpdateConnectionStatus();
     }
 
@@ -293,10 +304,58 @@ public partial class ChildSessionWindowViewModel : ObservableObject
         await LogoffAndHideAsync(hide: false, expectedSessionId: expectedSessionId);
     }
 
+    /// <summary>
+    /// 选择桌面分辨率；已连接时自动重新连接 RDP 使新分辨率生效。
+    /// </summary>
+    /// <param name="resolutionKey">分辨率，格式为“宽x高”</param>
     [RelayCommand]
-    private void SelectDefaultResolution()
+    private void SelectResolution(string? resolutionKey)
     {
-        OnPropertyChanged(nameof(IsDefaultResolutionSelected));
+        if (!TryParseResolution(resolutionKey, out var width, out var height))
+        {
+            return;
+        }
+
+        if (width == _childSessionService.DesktopWidth
+            && height == _childSessionService.DesktopHeight)
+        {
+            // 点击已选中的项时菜单会先把它反选，重新通知一次恢复勾选
+            OnPropertyChanged(nameof(ResolutionKey));
+            return;
+        }
+
+        try
+        {
+            var reconnectStarted = _childSessionService.SetDesktopSize(width, height);
+            ShowNotification(
+                reconnectStarted ? "正在应用分辨率" : "分辨率已保存",
+                reconnectStarted
+                    ? $"RDP 正在自动重新连接，连接完成后按 {width} × {height} 显示。"
+                    : $"当前没有桌面分身会话，分辨率 {width} × {height} 将在下次连接时生效。",
+                InfoBarSeverity.Informational);
+        }
+        catch (Exception exception)
+        {
+            ShowError(exception);
+        }
+        finally
+        {
+            OnPropertyChanged(nameof(ResolutionKey));
+            OnPropertyChanged(nameof(AspectRatio));
+            UpdateConnectionStatus();
+        }
+    }
+
+    private static bool TryParseResolution(string? resolutionKey, out int width, out int height)
+    {
+        width = 0;
+        height = 0;
+        var parts = resolutionKey?.Split('x');
+        return parts is { Length: 2 }
+               && int.TryParse(parts[0], out width)
+               && int.TryParse(parts[1], out height)
+               && width > 0
+               && height > 0;
     }
 
     [RelayCommand]
@@ -707,6 +766,20 @@ public partial class ChildSessionWindowViewModel : ObservableObject
                     IsAudioMuted
                         ? "仅桌面分身的声音已关闭，主桌面其他程序不受影响。"
                         : "桌面分身的声音已恢复。",
+                    InfoBarSeverity.Success);
+            }));
+    }
+
+    private void OnResolutionReconnectCompleted(object? sender, EventArgs e)
+    {
+        _ = Application.Current.Dispatcher.BeginInvoke(
+            DispatcherPriority.Normal,
+            new Action(() =>
+            {
+                UpdateConnectionStatus();
+                ShowNotification(
+                    "分辨率已生效",
+                    $"桌面分身当前分辨率：{_childSessionService.DesktopWidth} × {_childSessionService.DesktopHeight}",
                     InfoBarSeverity.Success);
             }));
     }

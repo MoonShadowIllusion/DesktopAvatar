@@ -65,6 +65,18 @@ public partial class ChildSessionConfig : ObservableObject
     /// </summary>
     [ObservableProperty]
     private bool? _requiresPassword;
+
+    /// <summary>
+    /// 桌面分身的桌面宽度（像素）。
+    /// </summary>
+    [ObservableProperty]
+    private int _desktopWidth = 1920;
+
+    /// <summary>
+    /// 桌面分身的桌面高度（像素）。
+    /// </summary>
+    [ObservableProperty]
+    private int _desktopHeight = 1080;
 }
 
 [Serializable]

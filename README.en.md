@@ -14,7 +14,7 @@ This project extracts the "desktop avatar" (child session) feature from the open
 - **One-click create / sign-out of an avatar desktop session** — based on the Windows child-session mechanism, creating a second desktop fully isolated from other sessions
 - **Live RDP view** — an embedded RDP ActiveX control lets you view and interact with the avatar desktop right inside the window
 - **Watch mode** — display the avatar screen only, without forwarding local mouse and keyboard input
-- **Display controls** — adaptive window sizing, 1:1 pixel mapping, keep aspect ratio, fixed resolution
+- **Display controls** — adaptive window sizing, 1:1 pixel mapping, keep aspect ratio, selectable desktop resolution (720p / 1080p / 1440p / 4K, etc.)
 - **Audio toggle** — one click to switch whether the avatar desktop's audio plays locally
 - **Always-on-top** window
 - **Shortcut control** — optionally send system key combinations (Alt+Tab, Win key, etc.) to the avatar desktop; supports sending Win+D (show desktop) and Win+Tab (task view)

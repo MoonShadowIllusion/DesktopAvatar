@@ -171,11 +171,53 @@
                                              Command="{Binding ToggleWatchModeCommand}"
                                              ToolTip="{Binding WatchModeMenuToolTip}" />
                                 <Separator />
-                                <ui:MenuItem Header="桌面分辨率">
-                                    <ui:MenuItem Header="1920 × 1080"
-                                                 Command="{Binding SelectDefaultResolutionCommand}"
+                                <ui:MenuItem Header="桌面分辨率"
+                                             ToolTip="修改后会自动重新连接 RDP 使新分辨率生效；会话中正在运行的程序会按新分辨率重新布局。">
+                                    <ui:MenuItem Header="800 × 600"
+                                                 Command="{Binding SelectResolutionCommand}"
+                                                 CommandParameter="800x600"
                                                  IsCheckable="True"
-                                                 IsChecked="{Binding IsDefaultResolutionSelected, Mode=OneWay}" />
+                                                 IsChecked="{Binding ResolutionKey, Mode=OneWay, Converter={StaticResource EqualityConverter}, ConverterParameter=800x600}" />
+                                    <ui:MenuItem Header="1024 × 768"
+                                                 Command="{Binding SelectResolutionCommand}"
+                                                 CommandParameter="1024x768"
+                                                 IsCheckable="True"
+                                                 IsChecked="{Binding ResolutionKey, Mode=OneWay, Converter={StaticResource EqualityConverter}, ConverterParameter=1024x768}" />
+                                    <ui:MenuItem Header="1280 × 720"
+                                                 Command="{Binding SelectResolutionCommand}"
+                                                 CommandParameter="1280x720"
+                                                 IsCheckable="True"
+                                                 IsChecked="{Binding ResolutionKey, Mode=OneWay, Converter={StaticResource EqualityConverter}, ConverterParameter=1280x720}" />
+                                    <ui:MenuItem Header="1600 × 900"
+                                                 Command="{Binding SelectResolutionCommand}"
+                                                 CommandParameter="1600x900"
+                                                 IsCheckable="True"
+                                                 IsChecked="{Binding ResolutionKey, Mode=OneWay, Converter={StaticResource EqualityConverter}, ConverterParameter=1600x900}" />
+                                    <ui:MenuItem Header="1920 × 1080"
+                                                 Command="{Binding SelectResolutionCommand}"
+                                                 CommandParameter="1920x1080"
+                                                 IsCheckable="True"
+                                                 IsChecked="{Binding ResolutionKey, Mode=OneWay, Converter={StaticResource EqualityConverter}, ConverterParameter=1920x1080}" />
+                                    <ui:MenuItem Header="1920 × 1200"
+                                                 Command="{Binding SelectResolutionCommand}"
+                                                 CommandParameter="1920x1200"
+                                                 IsCheckable="True"
+                                                 IsChecked="{Binding ResolutionKey, Mode=OneWay, Converter={StaticResource EqualityConverter}, ConverterParameter=1920x1200}" />
+                                    <ui:MenuItem Header="2560 × 1440"
+                                                 Command="{Binding SelectResolutionCommand}"
+                                                 CommandParameter="2560x1440"
+                                                 IsCheckable="True"
+                                                 IsChecked="{Binding ResolutionKey, Mode=OneWay, Converter={StaticResource EqualityConverter}, ConverterParameter=2560x1440}" />
+                                    <ui:MenuItem Header="2560 × 1600"
+                                                 Command="{Binding SelectResolutionCommand}"
+                                                 CommandParameter="2560x1600"
+                                                 IsCheckable="True"
+                                                 IsChecked="{Binding ResolutionKey, Mode=OneWay, Converter={StaticResource EqualityConverter}, ConverterParameter=2560x1600}" />
+                                    <ui:MenuItem Header="3840 × 2160"
+                                                 Command="{Binding SelectResolutionCommand}"
+                                                 CommandParameter="3840x2160"
+                                                 IsCheckable="True"
+                                                 IsChecked="{Binding ResolutionKey, Mode=OneWay, Converter={StaticResource EqualityConverter}, ConverterParameter=3840x2160}" />
                                 </ui:MenuItem>
                                 <ui:MenuItem Header="窗口">
                                     <ui:MenuItem Header="自适应"
@@ -316,7 +358,7 @@
         <Grid Grid.Row="1"
               Background="Black">
             <b:Interaction.Behaviors>
-                <behavior:WindowResizeBehavior AspectRatio="1.7777777777777777"
+                <behavior:WindowResizeBehavior AspectRatio="{Binding AspectRatio}"
                                                IsSmallWindowMode="{Binding IsSmallWindowMode}"
                                                NormalWindowPosition="{Binding NormalWindowPosition, Mode=TwoWay}"
                                                ResizeRequest="{Binding SmallWindowResizeRequest}"
@@ -328,7 +370,7 @@
                                   VerticalAlignment="Stretch"
                                   Visibility="{Binding IsConnectionPromptVisible, Converter={StaticResource BooleanToVisibilityRevertConverter}}">
                 <b:Interaction.Behaviors>
-                    <behavior:WindowAspectRatioBehavior AspectRatio="1.7777777777777777"
+                    <behavior:WindowAspectRatioBehavior AspectRatio="{Binding AspectRatio}"
                                                         IsEnabled="{Binding KeepAspectRatio}" />
                 </b:Interaction.Behaviors>
                 <wfi:WindowsFormsHost.Style>

@@ -22,7 +22,8 @@ namespace DesktopAvatar.Service.ChildSession;
 
 public sealed class ChildSessionService : IDisposable
 {
-    private static readonly DrawingSize DefaultDesktopSize = new(1920, 1080);
+    private const int MinDesktopDimension = 200;
+    private const int MaxDesktopDimension = 8192;
     private static readonly TimeSpan ConnectionTimeout = TimeSpan.FromSeconds(60);
     private const int InitialConnectionRetryCount = 3;
     private const int RdpSettingsReconnectRetryCount = 2;
@@ -44,6 +45,13 @@ public sealed class ChildSessionService : IDisposable
 
     private ChildSessionWindow? _desktopWindow;
     private bool _isInitialConnection;
+
+    /// <summary>
+    /// 桌面分身的桌面分辨率；超出 RDP 控件允许范围时钳制到范围内。
+    /// </summary>
+    private DrawingSize DesktopSize => new(
+        Math.Clamp(_config.DesktopWidth, MinDesktopDimension, MaxDesktopDimension),
+        Math.Clamp(_config.DesktopHeight, MinDesktopDimension, MaxDesktopDimension));
 
     /// <summary>
     /// 已经开始连接，还没有登录完成
@@ -75,6 +83,8 @@ public sealed class ChildSessionService : IDisposable
 
     public event EventHandler? AudioReconnectCompleted;
 
+    public event EventHandler? ResolutionReconnectCompleted;
+
     public string StatusText { get; private set; } = "桌面分身尚未启动";
 
     public bool IsDesktopVisible => _desktopWindow?.IsVisible == true;
@@ -94,6 +104,16 @@ public sealed class ChildSessionService : IDisposable
     public bool AudioMuted => _config.AudioMuted;
 
     public bool WatchModeEnabled => _config.WatchModeEnabled;
+
+    /// <summary>
+    /// 桌面分身的桌面宽度（像素）。
+    /// </summary>
+    public int DesktopWidth => DesktopSize.Width;
+
+    /// <summary>
+    /// 桌面分身的桌面高度（像素）。
+    /// </summary>
+    public int DesktopHeight => DesktopSize.Height;
 
     /// <summary>
     /// 是否已在 Windows 凭据管理器中保存桌面分身的登录密码。
@@ -278,6 +298,31 @@ public sealed class ChildSessionService : IDisposable
         ThrowIfDisposed();
         _config.KeepAspectRatio = enabled;
         RefreshState(enabled ? "桌面分身窗口将保持宽高比" : "桌面分身窗口不再保持宽高比");
+    }
+
+    /// <summary>
+    /// 设置桌面分身的桌面分辨率。已连接时自动重新连接 RDP 使新分辨率生效。
+    /// </summary>
+    /// <param name="width">桌面宽度（像素）</param>
+    /// <param name="height">桌面高度（像素）</param>
+    /// <returns>是否开始了自动重新连接</returns>
+    public bool SetDesktopSize(int width, int height)
+    {
+        ThrowIfDisposed();
+        width = Math.Clamp(width, MinDesktopDimension, MaxDesktopDimension);
+        height = Math.Clamp(height, MinDesktopDimension, MaxDesktopDimension);
+        if (_config.DesktopWidth == width && _config.DesktopHeight == height)
+        {
+            return false;
+        }
+
+        _config.DesktopWidth = width;
+        _config.DesktopHeight = height;
+        var window = EnsureDesktopWindow();
+        return ReconnectForRdpSettingChange(
+            window,
+            RdpSettingChange.Resolution,
+            $"桌面分辨率已改为 {width} × {height}");
     }
 
     public void SetTopmost(bool enabled)
@@ -532,7 +577,7 @@ public sealed class ChildSessionService : IDisposable
             _initialConnectionRetriesRemaining = _isInitialConnection
                 ? InitialConnectionRetryCount
                 : 0;
-            window.RdpHost.ConnectToChildSession(DefaultDesktopSize);
+            window.RdpHost.ConnectToChildSession(DesktopSize);
         }
 
         RefreshState(operationMessage);
@@ -843,6 +888,11 @@ public sealed class ChildSessionService : IDisposable
             {
                 AudioReconnectCompleted?.Invoke(this, EventArgs.Empty);
             }
+
+            if (completedSettingChanges.HasFlag(RdpSettingChange.Resolution))
+            {
+                ResolutionReconnectCompleted?.Invoke(this, EventArgs.Empty);
+            }
         }
         else
         {
@@ -886,7 +936,7 @@ public sealed class ChildSessionService : IDisposable
             RefreshState(
                 $"正在重试 RDP 自动连接（{retryNumber}/{RdpSettingsReconnectRetryCount}）");
             _rdpSettingsReconnectRetryInProgress = false;
-            EnsureDesktopWindow().RdpHost.ReconnectToChildSession(DefaultDesktopSize);
+            EnsureDesktopWindow().RdpHost.ReconnectToChildSession(DesktopSize);
         }
         catch (OperationCanceledException) when (_disposed)
         {
@@ -951,7 +1001,7 @@ public sealed class ChildSessionService : IDisposable
             _connectionRetryInProgress = false;
             // OnLogonError 触发后 ActiveX 可能仍处于连接状态，必须先断开再重连。
             // 否则这里直接退出会丢失已捕获的真实错误，最终只剩外层连接超时。
-            _desktopWindow.RdpHost.ReconnectToChildSession(DefaultDesktopSize);
+            _desktopWindow.RdpHost.ReconnectToChildSession(DesktopSize);
         }
         catch (OperationCanceledException) when (_disposed)
         {
@@ -1101,7 +1151,7 @@ public sealed class ChildSessionService : IDisposable
         _rdpSettingsReconnectRetriesRemaining = RdpSettingsReconnectRetryCount;
         try
         {
-            window.RdpHost.ReconnectToChildSession(DefaultDesktopSize);
+            window.RdpHost.ReconnectToChildSession(DesktopSize);
         }
         catch
         {
@@ -1123,6 +1173,7 @@ public sealed class ChildSessionService : IDisposable
     {
         None = 0,
         SystemShortcuts = 1,
-        Audio = 2
+        Audio = 2,
+        Resolution = 4
     }
 }
