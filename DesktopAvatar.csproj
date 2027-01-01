@@ -47,4 +47,11 @@
 		<PackageReference Include="WPF-UI.Violeta" Version="4.3.0.15" />
 	</ItemGroup>
 
+	<!-- 单文件发布后把产物改成中文名；程序集名保持不变，XAML 里的 pack URI 仍按 DesktopAvatar 引用 -->
+	<Target Name="RenameSingleFileOutput" AfterTargets="Publish"
+	        Condition="'$(PublishSingleFile)' == 'true' and Exists('$(PublishDir)$(AssemblyName).exe')">
+		<Move SourceFiles="$(PublishDir)$(AssemblyName).exe"
+		      DestinationFiles="$(PublishDir)桌面分身.exe" />
+	</Target>
+
 </Project>

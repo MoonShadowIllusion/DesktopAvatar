@@ -36,7 +36,7 @@
 
 ## 下载与运行
 
-1. 从 [Releases](../../releases) 下载 `DesktopAvatar.exe`（单文件，约 15 MB）
+1. 从 [Releases](../../releases) 下载 `桌面分身.exe`（单文件，约 15 MB）
 2. 安装 .NET 8 Desktop Runtime（如果尚未安装）
 3. 双击运行，点击「启动」创建桌面分身
 
@@ -47,7 +47,7 @@
 ```bash
 dotnet build DesktopAvatar.csproj -c Debug        # 调试构建
 dotnet publish DesktopAvatar.csproj -c Release -r win-x64 --self-contained false -p:PublishSingleFile=true
-# 产物：bin\Release\net8.0-windows\win-x64\publish\DesktopAvatar.exe
+# 产物：bin\Release\net8.0-windows\win-x64\publish\桌面分身.exe
 ```
 
 如需**自包含单文件**（目标机器无需安装 .NET）：

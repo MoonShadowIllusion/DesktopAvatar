@@ -36,7 +36,7 @@ This project extracts the "desktop avatar" (child session) feature from the open
 
 ## Download & Run
 
-1. Download `DesktopAvatar.exe` (~15 MB, single file) from [Releases](../../releases)
+1. Download `桌面分身.exe` (~15 MB, single file) from [Releases](../../releases)
 2. Install the .NET 8 Desktop Runtime if you don't have it
 3. Run it and click "启动" (Start) to create the avatar desktop
 
@@ -47,7 +47,7 @@ Requires the .NET 8 SDK (or newer):
 ```bash
 dotnet build DesktopAvatar.csproj -c Debug        # Debug build
 dotnet publish DesktopAvatar.csproj -c Release -r win-x64 --self-contained false -p:PublishSingleFile=true
-# Output: bin\Release\net8.0-windows\win-x64\publish\DesktopAvatar.exe
+# Output: bin\Release\net8.0-windows\win-x64\publish\桌面分身.exe
 ```
 
 For a **self-contained single file** (no .NET installation needed on the target machine):
